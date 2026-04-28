@@ -1,0 +1,67 @@
+import pandas as pd
+import numpy as np 
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+
+
+from sklearn.metrics import classification_report,accuracy_score,confusion_matrix
+# nltk lib is for text processing,stopword removal,tokenization
+import nltk 
+
+nltk.download('stopwords')
+# nltk.corpus provides access to collection of text data
+from nltk.corpus import stopwords
+
+# loading the dataset
+
+raw_mail_data =pd.read_csv(r"C:\\Users\\Asus\\Desktop\\spam_detection.csv")
+  
+print(raw_mail_data)
+
+
+
+raw_mail_data['cleaned_message'] = raw_mail_data['Message']
+
+tfidf_vectorizer = TfidfVectorizer()
+
+X=tfidf_vectorizer.fit_transform(raw_mail_data['cleaned_message'])
+  
+y=raw_mail_data['Category']
+
+
+
+
+X_train,X_test,y_train,y_test = train_test_split (X,y,test_size=0.2,random_state=42)
+
+knn = KNeighborsClassifier(n_neighbors=5)
+
+knn.fit(X_train,y_train)
+
+y_pred = knn.predict(X_test)
+
+accuracy = accuracy_score(y_test,y_pred)
+print(f"Accuracy: {accuracy * 100:.2f}%")
+
+print("Confusion Matrix:")
+print(confusion_matrix(y_test, y_pred))
+
+
+print("Classification Report:")
+print(classification_report(y_test, y_pred))
+
+from sklearn.model_selection import GridSearchCV
+
+k_range = list(range(1,31))
+param_grid = dict(n_neighbors=k_range)
+
+grid = GridSearchCV(knn,param_grid,cv=10,scoring='accuracy',return_train_score=False,verbose=1)
+
+grid_search=grid.fit(X_train,y_train)
+
+print(grid_search.best_params_)
+
+knn = KNeighborsClassifier(n_neighbors=5)
+model = knn.fit(X_train,y_train)
+y_pred = model.predict(X_test)
+print("Accuracy for testing set:",(accuracy_score(y_test,y_pred)*100),"%")
